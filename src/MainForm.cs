@@ -369,7 +369,8 @@ namespace JustInstall
                     Apps.Install(a, file, rel, dir, status);
                 });
             }
-            catch (Exception ex) { error = ex.Message; }
+            catch (Exception ex) { error = ex.Message; Apps.Log(a.Name + " · " + title + " – błąd: " + ex); }
+            if (error != null && !error.Contains(Apps.LogFile)) error += "\n\nSzczegóły: " + Apps.LogFile;
             c.Progress = float.NaN;
             try { c.Inst = Apps.Find(a); } catch { }
             Describe(c, null);
@@ -379,7 +380,7 @@ namespace JustInstall
             if (error != null)
             {
                 c.Status = title + " nie powiodła się"; c.StatusColor = Theme.Danger; c.Invalidate();
-                SetFooter(a.Name + ": " + error);
+                SetFooter(a.Name + ": " + error.Split('\n')[0]);
                 if (!auto) Dialog.Info(this, title + " nie powiodła się", error, true);
                 return;
             }

@@ -225,6 +225,8 @@ namespace JustInstall
 
         static Installed FindWindows(AppInfo a)
         {
+            // może być kilka wpisów (np. stary „JustLauncher” i nowy „JustMinecraft”) – bierzemy najnowszy z istniejącym .exe
+            Installed best = null;
             var hives = new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine };
             var views = new[] { RegistryView.Registry64, RegistryView.Registry32 };
             foreach (var hive in hives)
@@ -248,6 +250,7 @@ namespace JustInstall
                                         Uninstall = (s.GetValue("QuietUninstallString") as string) ?? (s.GetValue("UninstallString") as string),
                                         RegKey = (hive == RegistryHive.CurrentUser ? "HKCU" : "HKLM") + "\\" + sub,
                                     };
+                                    if (string.IsNullOrEmpty(i.Location)) i.Location = null;
                                     if (i.Location != null)
                                         i.Exe = a.ExeNames.Select(x => Path.Combine(i.Location, x)).FirstOrDefault(File.Exists);
                                     if (i.Exe == null)
@@ -256,13 +259,19 @@ namespace JustInstall
                                         if (icon != null) { icon = icon.Split(',')[0].Trim('"'); if (File.Exists(icon)) i.Exe = icon; }
                                     }
                                     if (i.Location == null && i.Exe != null) i.Location = Path.GetDirectoryName(i.Exe);
-                                    return i;
+                                    if (best == null || Better(i, best)) best = i;
                                 }
                         }
                     }
                     catch { }
                 }
-            return null;
+            return best;
+        }
+
+        static bool Better(Installed x, Installed y)
+        {
+            if ((x.Exe != null) != (y.Exe != null)) return x.Exe != null;
+            return Compare(x.Version, y.Version) > 0;
         }
 
         // Linux: AppImage w ~/Applications + skrót w menu; stan w ~/.local/share/JustInstall
@@ -305,12 +314,19 @@ namespace JustInstall
                 // instalatory NSIS z electron-buildera: /S = cicho, /D= folder (musi być ostatni i bez cudzysłowów)
                 string args = "/S" + (string.IsNullOrEmpty(dir) ? "" : " /D=" + dir);
                 status(a.Name == "JustMusic" ? "Instalowanie (instalator dociąga pakiet aplikacji)…" : "Instalowanie…");
-                var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = true, WorkingDirectory = WorkDir });
-                p.WaitForExit();
-                if (p.ExitCode != 0) throw new Exception("Instalator zakończył się błędem (kod " + p.ExitCode + ").");
-                // instalator mógł jeszcze kończyć – poczekaj na wpis w rejestrze
-                for (int i = 0; i < 40 && Find(a) == null; i++) Thread.Sleep(500);
-                if (Find(a) == null) throw new Exception("Instalacja nie została wykryta – spróbuj „Napraw”.");
+                Log(a.Name + " " + r.Version + ": " + file + " " + args);
+                int code = RunInstaller(file, args);
+                Log("  kod wyjścia: " + code);
+                // liczy się wynik, nie kod wyjścia: instalator potrafi zwrócić ≠ 0, a aplikacja i tak jest zainstalowana
+                if (WaitInstalled(a, r, 60)) return;
+                if (!File.Exists(file))
+                    throw new Exception("Plik instalatora zniknął – najpewniej usunął go antywirus. Sprawdź Zabezpieczenia Windows → Ochrona przed wirusami → Historia ochrony i przywróć plik, potem spróbuj ponownie.");
+                // cicha instalacja nie wyszła – otwórz zwykły instalator, żeby pokazał własny komunikat
+                status("Cicha instalacja się nie udała (kod " + code + ") – otwieram zwykły instalator…");
+                int code2 = RunInstaller(file, "");
+                Log("  tryb zwykły, kod wyjścia: " + code2);
+                if (WaitInstalled(a, r, 30)) return;
+                throw new Exception(InstallerError(a, code2 != 0 ? code2 : code));
             }
             else
             {
@@ -323,6 +339,54 @@ namespace JustInstall
                 File.WriteAllText(LinuxState(a), r.Version);
                 WriteDesktop(a, app);
             }
+        }
+
+        static int RunInstaller(string file, string args)
+        {
+            Process p;
+            try { p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = true, WorkingDirectory = WorkDir }); }
+            catch (System.ComponentModel.Win32Exception e)
+            {
+                Log("  nie uruchomiono: " + e.NativeErrorCode + " " + e.Message);
+                if (e.NativeErrorCode == 1223) throw new Exception("Anulowano okno uprawnień Windows – instalator nie został uruchomiony.");
+                throw new Exception("Windows nie pozwolił uruchomić instalatora (" + e.Message + "). Najczęściej blokuje go antywirus – sprawdź Zabezpieczenia Windows → Historia ochrony.");
+            }
+            if (p == null) return -1;
+            p.WaitForExit();
+            return p.ExitCode;
+        }
+
+        /// <summary>Czeka (do <paramref name="seconds"/> s), aż w rejestrze pojawi się wersja co najmniej taka jak wydanie i plik .exe.</summary>
+        static bool WaitInstalled(AppInfo a, Release r, int seconds)
+        {
+            for (int i = 0; i < seconds * 2; i++)
+            {
+                var inst = Find(a);
+                if (inst != null && inst.Exe != null && File.Exists(inst.Exe) && (inst.Version == null || Compare(inst.Version, r.Version) >= 0))
+                {
+                    Log("  wykryto " + inst.Version + " w " + inst.Location);
+                    return true;
+                }
+                Thread.Sleep(500);
+            }
+            var last = Find(a);
+            Log("  nie wykryto nowej wersji (w rejestrze: " + (last == null ? "brak" : last.Version + ", exe: " + (last.Exe ?? "brak")) + ")");
+            return false;
+        }
+
+        static string InstallerError(AppInfo a, int code)
+        {
+            string why = code == 1 ? "instalacja została anulowana"
+                : code == 2 ? "instalator przerwał pracę – zwykle dlatego, że " + a.Name + " wciąż działa w tle (sprawdź zasobnik obok zegara)" + (a.Id == "justmusic" ? " albo nie udało się pobrać pakietu aplikacji (internet / antywirus)" : "")
+                : "instalator zakończył się błędem (kod " + code + ")";
+            return a.Name + ": " + why + ".\n\nSzczegóły: " + LogFile;
+        }
+
+        public static string LogFile { get { return Path.Combine(WorkDir, "JustInstall.log"); } }
+
+        public static void Log(string s)
+        {
+            try { File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + s + Environment.NewLine); } catch { }
         }
 
         static void Chmod(string f)

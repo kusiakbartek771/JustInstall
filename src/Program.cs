@@ -10,23 +10,23 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Just")]
 [assembly: AssemblyProduct("JustInstall")]
 [assembly: AssemblyCopyright("MIT")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
 [assembly: ComVisible(false)]
 
 namespace JustInstall
 {
     static class Program
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         [STAThread]
         static void Main()
         {
-            // GitHub wymaga TLS 1.2+
+            // GitHub wymaga TLS 1.2. TLS 1.3 celowo NIE włączamy: na Windows 10 bez jego obsługi w SChannel
+            // samo ustawienie tej flagi psuje wszystkie połączenia HTTPS („brak wspólnego algorytmu”).
             try { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; } catch { }
-            try { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)12288; } catch { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
