@@ -3,9 +3,13 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p dist
+# Kompilacja na bibliotekach referencyjnych .NET Framework 4.8 (nie Mono) – inaczej mcs potrafi wybrać metody,
+# których w Windowsie nie ma (np. String.Split(char, StringSplitOptions) → MissingMethodException u użytkownika).
+API=/usr/lib/mono/4.8-api
 mcs -nologo -target:winexe -optimize+ -langversion:7 -out:dist/JustInstall.exe \
   -win32icon:assets/icon.ico -win32manifest:app.manifest \
-  -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll \
+  -nostdlib -r:$API/mscorlib.dll -r:$API/System.dll -r:$API/System.Core.dll \
+  -r:$API/System.Windows.Forms.dll -r:$API/System.Drawing.dll -r:$API/System.Web.Extensions.dll \
   -resource:assets/justinstall-128.png,justinstall-128.png \
   -resource:assets/justmusic-128.png,justmusic-128.png \
   -resource:assets/justminecraft-128.png,justminecraft-128.png \
