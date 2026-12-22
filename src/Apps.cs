@@ -55,12 +55,21 @@ namespace JustInstall
             },
             new AppInfo {
                 Id = "justminecraft", Name = "JustMinecraft", Repo = "JustMinecraft", Product = "JustMinecraft",
-                Description = "Launcher Minecrafta do modów – Fabric, Forge, NeoForge, Quilt, Modrinth i CurseForge.",
+                Description = "Launcher Minecrafta do modów – Fabric, Forge, NeoForge i Modrinth.",
                 DisplayNames = new[] { "JustMinecraft", "JustLauncher" }, ExeNames = new[] { "JustMinecraft.exe", "JustLauncher.exe" },
                 DataDirs = new[] { "JustMinecraft", "JustLauncher" }, UpdaterCaches = new[] { "justminecraft-updater", "justlauncher-updater" },
                 WinAsset = new Regex(@"^JustMinecraft-Setup-[\d.]+\.exe$", RegexOptions.IgnoreCase),
                 LinuxAsset = new Regex(@"^JustMinecraft-x86_64\.AppImage$", RegexOptions.IgnoreCase),
                 DataWarning = "instancje Minecrafta (w tym światy!), mody, konta i ustawienia",
+            },
+            new AppInfo {
+                Id = "justtalk", Name = "JustTalk", Repo = "JustTalk", Product = "JustTalk",
+                Description = "Komunikator – znajomi i wiadomości na Koncie Just.",
+                DisplayNames = new[] { "JustTalk" }, ExeNames = new[] { "JustTalk.exe" },
+                DataDirs = new[] { "JustTalk" }, UpdaterCaches = new[] { "justtalk-updater" },
+                WinAsset = new Regex(@"^JustTalk-Setup-[\d.]+\.exe$", RegexOptions.IgnoreCase),
+                LinuxAsset = new Regex(@"^JustTalk-x86_64\.AppImage$", RegexOptions.IgnoreCase),
+                DataWarning = "ustawienia i zapamiętane logowanie (wiadomości zostają na Koncie Just)",
             },
         };
 

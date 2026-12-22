@@ -1,4 +1,4 @@
-// JustInstall – główne okno: karty JustMusic i JustMinecraft, opcje, „zainstaluj wszystko”.
+// JustInstall – główne okno: karty JustMusic, JustMinecraft i JustTalk, opcje, „zainstaluj wszystko”.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -53,9 +53,11 @@ namespace JustInstall
         {
             base.OnLayout(e);
             int y = Height - 22 - 36, x = 22;
-            Main.Width = Math.Max(130, Main.PreferredWidth()); Main.Location = new Point(x, y);
-            Repair.Width = Math.Max(96, Repair.PreferredWidth()); Repair.Location = new Point(Main.Right + 8, y);
-            Remove.Width = Math.Max(110, Remove.PreferredWidth()); Remove.Location = new Point(Width - 22 - Remove.Width, y);
+            // trzy karty obok siebie – przyciski węższe, gdy karta jest wąska
+            bool narrow = Width < 420;
+            Main.Width = Math.Max(narrow ? 112 : 130, Main.PreferredWidth()); Main.Location = new Point(x, y);
+            Repair.Width = Math.Max(narrow ? 88 : 96, Repair.PreferredWidth()); Repair.Location = new Point(Main.Right + 8, y);
+            Remove.Width = Math.Max(narrow ? 100 : 110, Remove.PreferredWidth()); Remove.Location = new Point(Width - 22 - Remove.Width, y);
         }
 
         public void Refresh2() { PerformLayout(); Invalidate(); }
@@ -135,8 +137,8 @@ namespace JustInstall
             ForeColor = Theme.Text;
             DoubleBuffered = true;
             Font = Theme.F(9.5f);
-            ClientSize = new Size(900, 600);
-            MinimumSize = new Size(820, 560);
+            ClientSize = new Size(1240, 600);
+            MinimumSize = new Size(1120, 560);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             try { logo = Image.FromStream(typeof(MainForm).Assembly.GetManifestResourceStream("justinstall-128.png")); } catch { }
             baseDir = Apps.Os == OS.Windows ? Path.GetDirectoryName(Apps.DefaultDir(Apps.All[0])) : Apps.DefaultDir(Apps.All[0]);
@@ -200,7 +202,7 @@ namespace JustInstall
             closeB.Location = new Point(ClientSize.Width - 8 - closeB.Width, 10);
             minB.Location = new Point(closeB.Left - minB.Width, 10);
             int pad = 28, gap = 18, top = 150;
-            int cw = (ClientSize.Width - pad * 2 - gap) / 2;
+            int cw = (ClientSize.Width - pad * 2 - gap * (cards.Count - 1)) / cards.Count;
             for (int i = 0; i < cards.Count; i++) cards[i].Bounds = new Rectangle(pad + i * (cw + gap), top, cw, 262);
             int oy = top + 262 + 22;
             launchAfter.Location = new Point(pad, oy); launchAfter.Width = launchAfter.PreferredWidth();
@@ -391,7 +393,7 @@ namespace JustInstall
 
         void ChooseDir()
         {
-            using (var d = new FolderBrowserDialog { Description = "Folder, w którym powstaną podfoldery JustMusic i JustMinecraft", SelectedPath = baseDir, ShowNewFolderButton = true })
+            using (var d = new FolderBrowserDialog { Description = "Folder, w którym powstaną podfoldery JustMusic, JustMinecraft i JustTalk", SelectedPath = baseDir, ShowNewFolderButton = true })
                 if (d.ShowDialog(this) == DialogResult.OK) { baseDir = d.SelectedPath; Invalidate(); }
         }
 

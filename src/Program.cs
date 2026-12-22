@@ -1,4 +1,4 @@
-// JustInstall – instalator aplikacji Just (JustMusic, JustMinecraft).
+// JustInstall – instalator aplikacji Just (JustMusic, JustMinecraft, JustTalk).
 using System;
 using System.Net;
 using System.Reflection;
@@ -6,20 +6,20 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("JustInstall")]
-[assembly: AssemblyDescription("Instalator aplikacji JustMusic i JustMinecraft")]
+[assembly: AssemblyDescription("Instalator aplikacji JustMusic, JustMinecraft i JustTalk")]
 [assembly: AssemblyCompany("Just")]
 [assembly: AssemblyProduct("JustInstall")]
 [assembly: AssemblyCopyright("MIT")]
-[assembly: AssemblyVersion("1.0.2.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
-[assembly: AssemblyInformationalVersion("1.0.2")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 [assembly: ComVisible(false)]
 
 namespace JustInstall
 {
     static class Program
     {
-        public const string Version = "1.0.2";
+        public const string Version = "1.1.0";
 
         [STAThread]
         static void Main()
